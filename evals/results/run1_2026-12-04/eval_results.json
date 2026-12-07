@@ -1,0 +1,45 @@
+{
+  "date": "2026-12-05T00:10:37+00:00",
+  "model": "nvidia/nemotron-3-ultra-550b-a55b",
+  "sample_size": 12,
+  "configs": {
+    "single_attempt": {
+      "n": 12,
+      "errors": 0,
+      "solved_rate": 0.667,
+      "mean_attempts": 1,
+      "latency_p50_s": 12.5,
+      "latency_p95_s": 16.4,
+      "mean_tokens": 3846,
+      "approve_all": {
+        "fix_rate": 0.686,
+        "damage_rate": 0.0,
+        "duplicate_removal": 0.333
+      },
+      "approve_none": {
+        "fix_rate": 0.593,
+        "damage_rate": 0.0,
+        "duplicate_removal": 0.0
+      }
+    },
+    "self_correcting": {
+      "n": 12,
+      "errors": 0,
+      "solved_rate": 1.0,
+      "mean_attempts": 1.17,
+      "latency_p50_s": 18.2,
+      "latency_p95_s": 27.1,
+      "mean_tokens": 3062,
+      "approve_all": {
+        "fix_rate": 1.0,
+        "damage_rate": 0.0,
+        "duplicate_removal": 0.667
+      },
+      "approve_none": {
+        "fix_rate": 0.864,
+        "damage_rate": 0.0,
+        "duplicate_removal": 0.0
+      }
+    }
+  }
+}

@@ -1,0 +1,66 @@
+== single_attempt
+staff-0 solved=True attempts=1 fixed=94/94 damaged=0
+staff-1 solved=True attempts=1 fixed=116/116 damaged=0
+staff-2 solved=True attempts=1 fixed=100/100 damaged=0
+staff-3 solved=True attempts=1 fixed=105/105 damaged=0
+orders-0 solved=True attempts=1 fixed=102/102 damaged=0
+orders-1 solved=True attempts=1 fixed=102/102 damaged=0
+orders-2 solved=True attempts=1 fixed=105/105 damaged=0
+orders-3 solved=True attempts=1 fixed=110/110 damaged=0
+clinic-0 solved=True attempts=1 fixed=114/114 damaged=0
+clinic-1 solved=True attempts=1 fixed=114/114 damaged=0
+clinic-2 solved=True attempts=1 fixed=100/100 damaged=0
+clinic-3 solved=True attempts=1 fixed=89/89 damaged=0
+== self_correcting
+staff-0 solved=True attempts=2 fixed=94/94 damaged=0
+staff-1 solved=True attempts=1 fixed=116/116 damaged=0
+staff-2 solved=True attempts=1 fixed=100/100 damaged=0
+staff-3 solved=True attempts=2 fixed=105/105 damaged=0
+orders-0 solved=True attempts=1 fixed=102/102 damaged=0
+orders-1 solved=True attempts=1 fixed=102/102 damaged=0
+orders-2 solved=True attempts=1 fixed=105/105 damaged=0
+orders-3 solved=True attempts=1 fixed=110/110 damaged=0
+clinic-0 solved=True attempts=1 fixed=114/114 damaged=0
+clinic-1 solved=True attempts=1 fixed=114/114 damaged=0
+clinic-2 solved=True attempts=2 fixed=100/100 damaged=0
+clinic-3 solved=True attempts=1 fixed=89/89 damaged=0
+{
+  "single_attempt": {
+    "n": 12,
+    "errors": 0,
+    "solved_rate": 1.0,
+    "mean_attempts": 1,
+    "latency_p50_s": 17.5,
+    "latency_p95_s": 28.5,
+    "mean_tokens": 2737,
+    "approve_all": {
+      "fix_rate": 1.0,
+      "damage_rate": 0.0,
+      "duplicate_removal": 1.0
+    },
+    "approve_none": {
+      "fix_rate": 0.91,
+      "damage_rate": 0.0,
+      "duplicate_removal": 0.0
+    }
+  },
+  "self_correcting": {
+    "n": 12,
+    "errors": 0,
+    "solved_rate": 1.0,
+    "mean_attempts": 1.25,
+    "latency_p50_s": 19.0,
+    "latency_p95_s": 36.7,
+    "mean_tokens": 5241,
+    "approve_all": {
+      "fix_rate": 1.0,
+      "damage_rate": 0.0,
+      "duplicate_removal": 1.0
+    },
+    "approve_none": {
+      "fix_rate": 0.91,
+      "damage_rate": 0.0,
+      "duplicate_removal": 0.0
+    }
+  }
+}

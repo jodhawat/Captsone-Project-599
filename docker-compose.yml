@@ -1,0 +1,17 @@
+services:
+  surgeon:
+    build: .
+    env_file: .env
+    ports:
+      - "127.0.0.1:8000:8000"       # this machine only
+    volumes:
+      - surgeon-data:/app/data      # jobs, pending approvals and repair rules persist
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 128
+    mem_limit: 1g
+    restart: unless-stopped
+volumes:
+  surgeon-data:

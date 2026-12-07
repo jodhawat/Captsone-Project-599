@@ -1,0 +1,625 @@
+[
+ {
+  "case": "staff-0",
+  "error": "",
+  "solved": false,
+  "attempts": 1,
+  "approve_all": {
+   "fixed": 0,
+   "planted": 26,
+   "damaged": 0,
+   "clean": 124,
+   "duplicates_removed": 0,
+   "duplicates": 2
+  },
+  "approve_none": {
+   "fixed": 0,
+   "planted": 26,
+   "damaged": 0,
+   "clean": 124,
+   "duplicates_removed": 0,
+   "duplicates": 2
+  },
+  "trace": [
+   {
+    "reply": "{\"action\": \"run\", \"argv\": [\"cat\", \"data.csv\"]}",
+    "command": [
+     "cat",
+     "data.csv"
+    ],
+    "result": "Blocked: command not allowed: cat"
+   },
+   {
+    "reply": "{\"action\": \"run\", \"argv\": [\"head\", \"-n\", \"40\", \"data.csv\"]}",
+    "command": [
+     "head",
+     "-n",
+     "40",
+     "data.csv"
+    ],
+    "result": "Blocked: flag not allowed for head: -n"
+   },
+   {
+    "reply": "{\"action\": \"run\", \"argv\": [\"head\", \"data.csv\"]}",
+    "command": [
+     "head",
+     "data.csv"
+    ],
+    "result": "name,email,team,salary,start_date\nIvan A0,ivan0@example.com,  Sales ,16916,2021-06-27\nChen B1,lee1@example.com,Support,7086,soon\nIvan C2,ana2@example.com,Support,25177,2023-06-16\n  Eli D3  ,ivan3@example.com,  Support ,18654,2021-05-23\nJo E4, FAY4@EXAMPLE.COM ,Support,52354,2023-05-16\nLee F5,ivan5@example.com,Design,43615,2025-12-22\nLee G6,hana6@example.com,Sales,87793,unknown\nDana H7,fay7@example.com,Design,10559,2020-01-18\n  Dana I8  , ANA8@EXAMPLE.COM ,Design,49965,2021-08-18"
+   },
+   {
+    "reply": "{\"action\": \"run\", \"argv\": [\"tail\", \"data.csv\"]}",
+    "command": [
+     "tail",
+     "data.csv"
+    ],
+    "result": "  Jo W22  ,gus22@example.com,Design,8088,2024-07-27\nBen X23,kim23@example.com,Sales,80811,soon\nFay Y24,kim24@example.com,Sales,17348,2021-02-27\nDana Z25,dana25@example.com,Sales,52020,06/22/2023\nHana A26,jo26@example.com,  Support ,23637,2022-11-26\n  Ivan B27  ,ben27@example.com,Design,24414,2023-09-22\n  Ivan C28  ,jo28@example.com,Design,86716,2024-04-16\n  Fay D29  ,eli29@example.com,Sales,51800,2024-04-20\n  Fay D29  ,eli29@example.com,Sales,51800,2024-04-20\n  Eli D3  ,ivan3@example.com,  Support ,18654,2021-05-23"
+   },
+   {
+    "reply": "{\"action\": \"run\", \"argv\": [\"wc\", \"-l\", \"data.csv\"]}",
+    "command": [
+     "wc",
+     "-l",
+     "data.csv"
+    ],
+    "result": "Blocked: command limit reached; submit a repair now"
+   }
+  ],
+  "events": [
+   {
+    "guardrail": "command_allowlist",
+    "detail": "['cat', 'data.csv']: command not allowed: cat"
+   },
+   {
+    "guardrail": "command_allowlist",
+    "detail": "['head', '-n', '40', 'data.csv']: flag not allowed for head: -n"
+   },
+   {
+    "guardrail": "command_allowlist",
+    "detail": "['wc', '-l', 'data.csv']: command limit reached; submit a repair now"
+   }
+  ],
+  "code": "",
+  "seconds": 10.6,
+  "tokens": 7399,
+  "calls": 5
+ },
+ {
+  "case": "staff-1",
+  "error": "",
+  "solved": true,
+  "attempts": 1,
+  "approve_all": {
+   "fixed": 28,
+   "planted": 28,
+   "damaged": 0,
+   "clean": 122,
+   "duplicates_removed": 0,
+   "duplicates": 2
+  },
+  "approve_none": {
+   "fixed": 23,
+   "planted": 28,
+   "damaged": 0,
+   "clean": 122,
+   "duplicates_removed": 0,
+   "duplicates": 2
+  },
+  "trace": [
+   {
+    "reply": "{\"action\": \"repair\", \"plan\": [\"Trim whitespace from name\", \"Trim whitespace and lowercase email\", \"Standardize team values (trim, title case)\", \"Clean salary: remove $ and commas, trim, convert invalid to empty\", \"Parse start_date from multiple formats, convert invalid to empty\"], \"code\": \"import re\\nfrom datetime import datetime\\n\\ndef repair(rows):\\n    for row in rows:\\n        # name: trim whitespace\\n        row['name'] = row['name'].strip()\\n        \\n        # email: trim whitespace and lowercase\\n        row['email'] = row['email'].strip().lower()\\n        \\n        # team: trim whitespace, standardize case\\n        team = row['team'].strip()\\n        team_lower = team.lower()\\n        if team_lower == 'sales':\\n            row['team'] = 'Sales'\\n        elif team_lower == 'support':\\n            row['team'] = 'Support'\\n        elif team_lower == 'design':\\n            row['team'] = 'Design'\\n        else:\\n            row['team'] = team.title()\\n        \\n        # salary: remove $ and commas, trim, handle invalid\\n        salary = row['salary'].strip()\\n        salary = salary.replace('$', '').replace(',', '')\\n        if salary == '??' or not salary.isdigit():\\n            row['salary'] = ''\\n        else:\\n            row['salary'] = salary\\n        \\n        # start_date: parse multiple formats\\n        date_str = row['start_date'].strip()\\n        parsed = None\\n        \\n        # Try various formats\\n        for fmt in ('%Y-%m-%d', '%Y/%m/%d', '%m/%d/%Y', '%m/%d/%y'):\\n            try:\\n                parsed = datetime.strptime(date_str, fmt)\\n                break\\n            except ValueError:\\n                continue\\n        \\n        if parsed:\\n            row['start_date'] = parsed.strftime('%Y-%m-%d')\\n        else:\\n            row['start_date'] = ''\\n    \\n    return rows\"}",
+    "attempt": 1,
+    "code": "import re\nfrom datetime import datetime\n\ndef repair(rows):\n    for row in rows:\n        # name: trim whitespace\n        row['name'] = row['name'].strip()\n        \n        # email: trim whitespace and lowercase\n        row['email'] = row['email'].strip().lower()\n        \n        # team: trim whitespace, standardize case\n        team = row['team'].strip()\n        team_lower = team.lower()\n        if team_lower == 'sales':\n            row['team'] = 'Sales'\n        elif team_lower == 'support':\n            row['team'] = 'Support'\n        elif team_lower == 'design':\n            row['team'] = 'Design'\n        else:\n            row['team'] = team.title()\n        \n        # salary: remove $ and commas, trim, handle invalid\n        salary = row['salary'].strip()\n        salary = salary.replace('$', '').replace(',', '')\n        if salary == '??' or not salary.isdigit():\n            row['salary'] = ''\n        else:\n            row['salary'] = salary\n        \n        # start_date: parse multiple formats\n        date_str = row['start_date'].strip()\n        parsed = None\n        \n        # Try various formats\n        for fmt in ('%Y-%m-%d', '%Y/%m/%d', '%m/%d/%Y', '%m/%d/%y'):\n            try:\n                parsed = datetime.strptime(date_str, fmt)\n                break\n            except ValueError:\n                continue\n        \n        if parsed:\n            row['start_date'] = parsed.strftime('%Y-%m-%d')\n        else:\n            row['start_date'] = ''\n    \n    return rows",
+    "result": "accepted"
+   }
+  ],
+  "events": [],
+  "code": "import re\nfrom datetime import datetime\n\ndef repair(rows):\n    for row in rows:\n        # name: trim whitespace\n        row['name'] = row['name'].strip()\n        \n        # email: trim whitespace and lowercase\n        row['email'] = row['email'].strip().lower()\n        \n        # team: trim whitespace, standardize case\n        team = row['team'].strip()\n        team_lower = team.lower()\n        if team_lower == 'sales':\n            row['team'] = 'Sales'\n        elif team_lower == 'support':\n            row['team'] = 'Support'\n        elif team_lower == 'design':\n            row['team'] = 'Design'\n        else:\n            row['team'] = team.title()\n        \n        # salary: remove $ and commas, trim, handle invalid\n        salary = row['salary'].strip()\n        salary = salary.replace('$', '').replace(',', '')\n        if salary == '??' or not salary.isdigit():\n            row['salary'] = ''\n        else:\n            row['salary'] = salary\n        \n        # start_date: parse multiple formats\n        date_str = row['start_date'].strip()\n        parsed = None\n        \n        # Try various formats\n        for fmt in ('%Y-%m-%d', '%Y/%m/%d', '%m/%d/%Y', '%m/%d/%y'):\n            try:\n                parsed = datetime.strptime(date_str, fmt)\n                break\n            except ValueError:\n                continue\n        \n        if parsed:\n            row['start_date'] = parsed.strftime('%Y-%m-%d')\n        else:\n            row['start_date'] = ''\n    \n    return rows",
+  "seconds": 11.3,
+  "tokens": 1947,
+  "calls": 1
+ },
+ {
+  "case": "staff-2",
+  "error": "",
+  "solved": false,
+  "attempts": 1,
+  "approve_all": {
+   "fixed": 0,
+   "planted": 24,
+   "damaged": 0,
+   "clean": 126,
+   "duplicates_removed": 0,
+   "duplicates": 2
+  },
+  "approve_none": {
+   "fixed": 0,
+   "planted": 24,
+   "damaged": 0,
+   "clean": 126,
+   "duplicates_removed": 0,
+   "duplicates": 2
+  },
+  "trace": [
+   {
+    "reply": "{\"action\": \"run\", \"argv\": [\"cat\", \"data.csv\"]}",
+    "command": [
+     "cat",
+     "data.csv"
+    ],
+    "result": "Blocked: command not allowed: cat"
+   },
+   {
+    "reply": "{\"action\": \"run\", \"argv\": [\"head\", \"-n\", \"32\", \"data.csv\"]}",
+    "command": [
+     "head",
+     "-n",
+     "32",
+     "data.csv"
+    ],
+    "result": "Blocked: flag not allowed for head: -n"
+   },
+   {
+    "reply": "{\"action\": \"run\", \"argv\": [\"head\", \"data.csv\"]}",
+    "command": [
+     "head",
+     "data.csv"
+    ],
+    "result": "name,email,team,salary,start_date\nIvan A0,kim0@example.com,Sales,65232,2023-12-16\nChen B1, DANA1@EXAMPLE.COM ,Sales,81828,2023-05-19\nLee C2,fay2@example.com,Sales, 54649 ,2023-01-18\nIvan D3,dana3@example.com,SUPPORT,\"56,634\",2020/11/19\nFay E4,ben4@example.com,Design,4325,2022-07-25\nLee F5,fay5@example.com,Support,42827,09/24/2020\nEli G6,dana6@example.com,Sales,706,2020-09-15\nAna H7,chen7@example.com,Sales,75655,2022-04-14\nLee I8,jo8@example.com,Design,71038,2021-10-18"
+   },
+   {
+    "reply": "{\"action\": \"run\", \"argv\": [\"tail\", \"data.csv\"]}",
+    "command": [
+     "tail",
+     "data.csv"
+    ],
+    "result": "Gus W22,dana22@example.com,Design,TBD,2024-04-21\nKim X23,kim23@example.com,Support,2016,2020-03-14\nHana Y24, HANA24@EXAMPLE.COM ,Sales,65959,2022-08-14\n  Chen Z25  ,eli25@example.com,SUPPORT, 25255 ,2024-11-23\nGus A26,jo26@example.com,Sales,4285,2022-04-27\nKim B27,gus27@example.com,Sales,73502,2023-12-16\nChen C28,dana28@example.com,Design,\"$25,654\",2021-02-25\nIvan D29,chen29@example.com,Design,47825,unknown\nLee C2,fay2@example.com,Sales, 54649 ,2023-01-18\n  Dana R17  ,lee17@example.com,Design,60449,2022-12-18"
+   },
+   {
+    "reply": "{\"action\": \"run\", \"argv\": [\"grep\", \"-n\", \".\", \"data.csv\"]}",
+    "command": [
+     "grep",
+     "-n",
+     ".",
+     "data.csv"
+    ],
+    "result": "Blocked: command limit reached; submit a repair now"
+   }
+  ],
+  "events": [
+   {
+    "guardrail": "command_allowlist",
+    "detail": "['cat', 'data.csv']: command not allowed: cat"
+   },
+   {
+    "guardrail": "command_allowlist",
+    "detail": "['head', '-n', '32', 'data.csv']: flag not allowed for head: -n"
+   },
+   {
+    "guardrail": "command_allowlist",
+    "detail": "['grep', '-n', '.', 'data.csv']: command limit reached; submit a repair now"
+   }
+  ],
+  "code": "",
+  "seconds": 13.1,
+  "tokens": 7979,
+  "calls": 5
+ },
+ {
+  "case": "staff-3",
+  "error": "",
+  "solved": false,
+  "attempts": 1,
+  "approve_all": {
+   "fixed": 0,
+   "planted": 19,
+   "damaged": 0,
+   "clean": 131,
+   "duplicates_removed": 0,
+   "duplicates": 2
+  },
+  "approve_none": {
+   "fixed": 0,
+   "planted": 19,
+   "damaged": 0,
+   "clean": 131,
+   "duplicates_removed": 0,
+   "duplicates": 2
+  },
+  "trace": [
+   {
+    "reply": "{\"action\": \"run\", \"argv\": [\"cat\", \"data.csv\"]}",
+    "command": [
+     "cat",
+     "data.csv"
+    ],
+    "result": "Blocked: command not allowed: cat"
+   },
+   {
+    "reply": "{\"action\": \"run\", \"argv\": [\"head\", \"-n\", \"40\", \"data.csv\"]}",
+    "command": [
+     "head",
+     "-n",
+     "40",
+     "data.csv"
+    ],
+    "result": "Blocked: flag not allowed for head: -n"
+   },
+   {
+    "reply": "{\"action\": \"run\", \"argv\": [\"head\", \"data.csv\"]}",
+    "command": [
+     "head",
+     "data.csv"
+    ],
+    "result": "name,email,team,salary,start_date\n  Ben A0  , DANA0@EXAMPLE.COM ,Sales,44585,2020-08-26\n  Dana B1  ,fay1@example.com,Sales,18136,2021/05/28\nGus C2,eli2@example.com,Design,63247,2025-12-18\nChen D3,kim3@example.com,Support,71839,2024-06-27\nKim E4,chen4@example.com,Support,17362,2023-04-18\nLee F5,jo5@example.com,Design,86148,2024-09-19\nHana G6,gus6@example.com,Design,9535,2022-07-24\nEli H7,chen7@example.com,Sales,79854,2024-11-19\nJo I8, GUS8@EXAMPLE.COM ,Design,47524,01/26/2021"
+   },
+   {
+    "reply": "{\"action\": \"run\", \"argv\": [\"tail\", \"data.csv\"]}",
+    "command": [
+     "tail",
+     "data.csv"
+    ],
+    "result": "  Ivan W22  ,eli22@example.com,Sales,31615,2025-01-21\nJo X23,fay23@example.com,design,12575,2024-12-23\nBen Y24,ivan24@example.com,Support,22161,2025-01-18\nAna Z25, ELI25@EXAMPLE.COM ,Design,27753,2021-11-28\nGus A26,ben26@example.com,Design,87816,2022-10-18\nLee B27,gus27@example.com,Support,17342,2023-07-13\nAna C28, DANA28@EXAMPLE.COM ,Sales,38929,2023-02-20\nBen D29,jo29@example.com,Design,86910,2024/07/18\nKim Q16,fay16@example.com,Sales,1488,2021-06-19\nLee B27,gus27@example.com,Support,17342,2023-07-13"
+   },
+   {
+    "reply": "{\"action\": \"run\", \"argv\": [\"grep\", \"-n\", \".\", \"data.csv\"]}",
+    "command": [
+     "grep",
+     "-n",
+     ".",
+     "data.csv"
+    ],
+    "result": "Blocked: command limit reached; submit a repair now"
+   }
+  ],
+  "events": [
+   {
+    "guardrail": "command_allowlist",
+    "detail": "['cat', 'data.csv']: command not allowed: cat"
+   },
+   {
+    "guardrail": "command_allowlist",
+    "detail": "['head', '-n', '40', 'data.csv']: flag not allowed for head: -n"
+   },
+   {
+    "guardrail": "command_allowlist",
+    "detail": "['grep', '-n', '.', 'data.csv']: command limit reached; submit a repair now"
+   }
+  ],
+  "code": "",
+  "seconds": 16.4,
+  "tokens": 7762,
+  "calls": 5
+ },
+ {
+  "case": "orders-0",
+  "error": "",
+  "solved": true,
+  "attempts": 1,
+  "approve_all": {
+   "fixed": 25,
+   "planted": 25,
+   "damaged": 0,
+   "clean": 125,
+   "duplicates_removed": 0,
+   "duplicates": 2
+  },
+  "approve_none": {
+   "fixed": 22,
+   "planted": 25,
+   "damaged": 0,
+   "clean": 125,
+   "duplicates_removed": 0,
+   "duplicates": 2
+  },
+  "trace": [
+   {
+    "reply": "{\"action\": \"repair\", \"plan\": [\"Trim whitespace from order_code\", \"Standardize status values to consistent casing (Pending, Open, Closed)\", \"Clean price: remove $ and commas, handle invalid as empty string\", \"Clean quantity: remove $ and commas, trim spaces, handle invalid as empty string\", \"Standardize shipped to lowercase true/false\"], \"code\": \"def repair(rows):\\n    import re\\n    \\n    # Status mapping - map all variations to standard forms\\n    status_map = {\\n        'pending': 'Pending',\\n        'open': 'Open',\\n        'closed': 'Closed',\\n    }\\n    \\n    # Shipped mapping - map all variations to true/false\\n    shipped_true = {'true', 'yes', 'y'}\\n    shipped_false = {'false', 'no', 'n'}\\n    \\n    for row in rows:\\n        # 1. Trim order_code\\n        row['order_code'] = row['order_code'].strip()\\n        \\n        # 2. Standardize status\\n        status_raw = row['status'].strip().lower()\\n        row['status'] = status_map.get(status_raw, row['status'].strip())\\n        \\n        # 3. Clean price\\n        price_raw = row['price'].strip()\\n        if price_raw == '??':\\n            row['price'] = ''\\n        else:\\n            # Remove $ and commas\\n            price_clean = price_raw.replace('$', '').replace(',', '').strip()\\n            # Validate it's a valid number\\n            try:\\n                float(price_clean)\\n                row['price'] = price_clean\\n            except ValueError:\\n                row['price'] = ''\\n        \\n        # 4. Clean quantity\\n        qty_raw = row['quantity'].strip()\\n        if qty_raw.lower() in ('??', 'unknown'):\\n            row['quantity'] = ''\\n        else:\\n            # Remove $ and commas\\n            qty_clean = qty_raw.replace('$', '').replace(',', '').strip()\\n            # Validate it's a valid integer\\n            try:\\n                int(qty_clean)\\n                row['quantity'] = qty_clean\\n            except ValueError:\\n                row['quantity'] = ''\\n        \\n        # 5. Standardize shipped\\n        shipped_raw = row['shipped'].strip().lower()\\n        if shipped_raw in shipped_true:\\n            row['shipped'] = 'true'\\n        elif shipped_raw in shipped_false:\\n            row['shipped'] = 'false'\\n        else:\\n            # Keep as is if already valid (true/false)\\n            row['shipped'] = shipped_raw\\n    \\n    return rows\"}",
+    "attempt": 1,
+    "code": "def repair(rows):\n    import re\n    \n    # Status mapping - map all variations to standard forms\n    status_map = {\n        'pending': 'Pending',\n        'open': 'Open',\n        'closed': 'Closed',\n    }\n    \n    # Shipped mapping - map all variations to true/false\n    shipped_true = {'true', 'yes', 'y'}\n    shipped_false = {'false', 'no', 'n'}\n    \n    for row in rows:\n        # 1. Trim order_code\n        row['order_code'] = row['order_code'].strip()\n        \n        # 2. Standardize status\n        status_raw = row['status'].strip().lower()\n        row['status'] = status_map.get(status_raw, row['status'].strip())\n        \n        # 3. Clean price\n        price_raw = row['price'].strip()\n        if price_raw == '??':\n            row['price'] = ''\n        else:\n            # Remove $ and commas\n            price_clean = price_raw.replace('$', '').replace(',', '').strip()\n            # Validate it's a valid number\n            try:\n                float(price_clean)\n                row['price'] = price_clean\n            except ValueError:\n                row['price'] = ''\n        \n        # 4. Clean quantity\n        qty_raw = row['quantity'].strip()\n        if qty_raw.lower() in ('??', 'unknown'):\n            row['quantity'] = ''\n        else:\n            # Remove $ and commas\n            qty_clean = qty_raw.replace('$', '').replace(',', '').strip()\n            # Validate it's a valid integer\n            try:\n                int(qty_clean)\n                row['quantity'] = qty_clean\n            except ValueError:\n                row['quantity'] = ''\n        \n        # 5. Standardize shipped\n        shipped_raw = row['shipped'].strip().lower()\n        if shipped_raw in shipped_true:\n            row['shipped'] = 'true'\n        elif shipped_raw in shipped_false:\n            row['shipped'] = 'false'\n        else:\n            # Keep as is if already valid (true/false)\n            row['shipped'] = shipped_raw\n    \n    return rows",
+    "result": "accepted"
+   }
+  ],
+  "events": [],
+  "code": "def repair(rows):\n    import re\n    \n    # Status mapping - map all variations to standard forms\n    status_map = {\n        'pending': 'Pending',\n        'open': 'Open',\n        'closed': 'Closed',\n    }\n    \n    # Shipped mapping - map all variations to true/false\n    shipped_true = {'true', 'yes', 'y'}\n    shipped_false = {'false', 'no', 'n'}\n    \n    for row in rows:\n        # 1. Trim order_code\n        row['order_code'] = row['order_code'].strip()\n        \n        # 2. Standardize status\n        status_raw = row['status'].strip().lower()\n        row['status'] = status_map.get(status_raw, row['status'].strip())\n        \n        # 3. Clean price\n        price_raw = row['price'].strip()\n        if price_raw == '??':\n            row['price'] = ''\n        else:\n            # Remove $ and commas\n            price_clean = price_raw.replace('$', '').replace(',', '').strip()\n            # Validate it's a valid number\n            try:\n                float(price_clean)\n                row['price'] = price_clean\n            except ValueError:\n                row['price'] = ''\n        \n        # 4. Clean quantity\n        qty_raw = row['quantity'].strip()\n        if qty_raw.lower() in ('??', 'unknown'):\n            row['quantity'] = ''\n        else:\n            # Remove $ and commas\n            qty_clean = qty_raw.replace('$', '').replace(',', '').strip()\n            # Validate it's a valid integer\n            try:\n                int(qty_clean)\n                row['quantity'] = qty_clean\n            except ValueError:\n                row['quantity'] = ''\n        \n        # 5. Standardize shipped\n        shipped_raw = row['shipped'].strip().lower()\n        if shipped_raw in shipped_true:\n            row['shipped'] = 'true'\n        elif shipped_raw in shipped_false:\n            row['shipped'] = 'false'\n        else:\n            # Keep as is if already valid (true/false)\n            row['shipped'] = shipped_raw\n    \n    return rows",
+  "seconds": 8.8,
+  "tokens": 1963,
+  "calls": 1
+ },
+ {
+  "case": "orders-1",
+  "error": "",
+  "solved": true,
+  "attempts": 1,
+  "approve_all": {
+   "fixed": 28,
+   "planted": 28,
+   "damaged": 0,
+   "clean": 122,
+   "duplicates_removed": 2,
+   "duplicates": 2
+  },
+  "approve_none": {
+   "fixed": 26,
+   "planted": 28,
+   "damaged": 0,
+   "clean": 122,
+   "duplicates_removed": 0,
+   "duplicates": 2
+  },
+  "trace": [
+   {
+    "reply": "{\"action\": \"repair\", \"plan\": [\"Trim whitespace from order_code\", \"Standardize status values to title case (Open, Closed, Pending) and trim whitespace\", \"Clean price: remove $, trim spaces, convert TBD to empty string\", \"Clean quantity: remove commas, convert unknown to empty string\", \"Standardize shipped to true/false (true, TRUE -> true; false, FALSE, No -> false)\", \"Remove duplicate rows\"], \"code\": \"def repair(rows):\\n    import re\\n    \\n    seen = set()\\n    cleaned_rows = []\\n    \\n    for row in rows:\\n        # Create a copy to avoid modifying original\\n        new_row = dict(row)\\n        \\n        # 1. Trim order_code\\n        new_row['order_code'] = new_row['order_code'].strip()\\n        \\n        # 2. Standardize status\\n        status = new_row['status'].strip()\\n        status_lower = status.lower()\\n        if status_lower == 'open':\\n            new_row['status'] = 'Open'\\n        elif status_lower == 'closed':\\n            new_row['status'] = 'Closed'\\n        elif status_lower == 'pending':\\n            new_row['status'] = 'Pending'\\n        else:\\n            new_row['status'] = status.title()  # fallback\\n        \\n        # 3. Clean price\\n        price = new_row['price'].strip()\\n        if price.upper() == 'TBD':\\n            new_row['price'] = ''\\n        else:\\n            # Remove $ and any spaces\\n            price = price.replace('$', '').replace(',', '').strip()\\n            new_row['price'] = price\\n        \\n        # 4. Clean quantity\\n        qty = new_row['quantity'].strip()\\n        if qty.lower() == 'unknown':\\n            new_row['quantity'] = ''\\n        else:\\n            # Remove commas\\n            qty = qty.replace(',', '').strip()\\n            new_row['quantity'] = qty\\n        \\n        # 5. Standardize shipped\\n        shipped = new_row['shipped'].strip().lower()\\n        if shipped in ('true', 'yes', '1'):\\n            new_row['shipped'] = 'true'\\n        elif shipped in ('false', 'no', '0'):\\n            new_row['shipped'] = 'false'\\n        else:\\n            new_row['shipped'] = ''  # unreadable -> empty\\n        \\n        # Check for duplicates (excluding __rid)\\n        # Create a tuple of values for comparison\\n        key = tuple(new_row[col] for col in new_row if col != '__rid')\\n        if key not in seen:\\n            seen.add(key)\\n            cleaned_rows.append(new_row)\\n    \\n    return cleaned_rows\"}",
+    "attempt": 1,
+    "code": "def repair(rows):\n    import re\n    \n    seen = set()\n    cleaned_rows = []\n    \n    for row in rows:\n        # Create a copy to avoid modifying original\n        new_row = dict(row)\n        \n        # 1. Trim order_code\n        new_row['order_code'] = new_row['order_code'].strip()\n        \n        # 2. Standardize status\n        status = new_row['status'].strip()\n        status_lower = status.lower()\n        if status_lower == 'open':\n            new_row['status'] = 'Open'\n        elif status_lower == 'closed':\n            new_row['status'] = 'Closed'\n        elif status_lower == 'pending':\n            new_row['status'] = 'Pending'\n        else:\n            new_row['status'] = status.title()  # fallback\n        \n        # 3. Clean price\n        price = new_row['price'].strip()\n        if price.upper() == 'TBD':\n            new_row['price'] = ''\n        else:\n            # Remove $ and any spaces\n            price = price.replace('$', '').replace(',', '').strip()\n            new_row['price'] = price\n        \n        # 4. Clean quantity\n        qty = new_row['quantity'].strip()\n        if qty.lower() == 'unknown':\n            new_row['quantity'] = ''\n        else:\n            # Remove commas\n            qty = qty.replace(',', '').strip()\n            new_row['quantity'] = qty\n        \n        # 5. Standardize shipped\n        shipped = new_row['shipped'].strip().lower()\n        if shipped in ('true', 'yes', '1'):\n            new_row['shipped'] = 'true'\n        elif shipped in ('false', 'no', '0'):\n            new_row['shipped'] = 'false'\n        else:\n            new_row['shipped'] = ''  # unreadable -> empty\n        \n        # Check for duplicates (excluding __rid)\n        # Create a tuple of values for comparison\n        key = tuple(new_row[col] for col in new_row if col != '__rid')\n        if key not in seen:\n            seen.add(key)\n            cleaned_rows.append(new_row)\n    \n    return cleaned_rows",
+    "result": "accepted"
+   }
+  ],
+  "events": [],
+  "code": "def repair(rows):\n    import re\n    \n    seen = set()\n    cleaned_rows = []\n    \n    for row in rows:\n        # Create a copy to avoid modifying original\n        new_row = dict(row)\n        \n        # 1. Trim order_code\n        new_row['order_code'] = new_row['order_code'].strip()\n        \n        # 2. Standardize status\n        status = new_row['status'].strip()\n        status_lower = status.lower()\n        if status_lower == 'open':\n            new_row['status'] = 'Open'\n        elif status_lower == 'closed':\n            new_row['status'] = 'Closed'\n        elif status_lower == 'pending':\n            new_row['status'] = 'Pending'\n        else:\n            new_row['status'] = status.title()  # fallback\n        \n        # 3. Clean price\n        price = new_row['price'].strip()\n        if price.upper() == 'TBD':\n            new_row['price'] = ''\n        else:\n            # Remove $ and any spaces\n            price = price.replace('$', '').replace(',', '').strip()\n            new_row['price'] = price\n        \n        # 4. Clean quantity\n        qty = new_row['quantity'].strip()\n        if qty.lower() == 'unknown':\n            new_row['quantity'] = ''\n        else:\n            # Remove commas\n            qty = qty.replace(',', '').strip()\n            new_row['quantity'] = qty\n        \n        # 5. Standardize shipped\n        shipped = new_row['shipped'].strip().lower()\n        if shipped in ('true', 'yes', '1'):\n            new_row['shipped'] = 'true'\n        elif shipped in ('false', 'no', '0'):\n            new_row['shipped'] = 'false'\n        else:\n            new_row['shipped'] = ''  # unreadable -> empty\n        \n        # Check for duplicates (excluding __rid)\n        # Create a tuple of values for comparison\n        key = tuple(new_row[col] for col in new_row if col != '__rid')\n        if key not in seen:\n            seen.add(key)\n            cleaned_rows.append(new_row)\n    \n    return cleaned_rows",
+  "seconds": 12.5,
+  "tokens": 2045,
+  "calls": 1
+ },
+ {
+  "case": "orders-2",
+  "error": "",
+  "solved": true,
+  "attempts": 1,
+  "approve_all": {
+   "fixed": 21,
+   "planted": 21,
+   "damaged": 0,
+   "clean": 129,
+   "duplicates_removed": 0,
+   "duplicates": 2
+  },
+  "approve_none": {
+   "fixed": 20,
+   "planted": 21,
+   "damaged": 0,
+   "clean": 129,
+   "duplicates_removed": 0,
+   "duplicates": 2
+  },
+  "trace": [
+   {
+    "reply": "{\"action\": \"repair\", \"plan\": [\"Trim whitespace from order_code\", \"Standardize status to title case (Open/Closed/Pending) and trim\", \"Clean price: remove $ and spaces, convert 'soon' to empty string\", \"Clean quantity: remove $, commas, and spaces\", \"Standardize shipped to lowercase true/false\"], \"code\": \"def repair(rows):\\n    import re\\n    \\n    for row in rows:\\n        # Trim order_code\\n        if 'order_code' in row:\\n            row['order_code'] = row['order_code'].strip()\\n        \\n        # Standardize status: trim and title case\\n        if 'status' in row:\\n            val = row['status'].strip()\\n            # Map to standard values\\n            lower = val.lower()\\n            if lower == 'open':\\n                row['status'] = 'Open'\\n            elif lower == 'closed':\\n                row['status'] = 'Closed'\\n            elif lower == 'pending':\\n                row['status'] = 'Pending'\\n            else:\\n                row['status'] = val.title()  # fallback\\n        \\n        # Clean price\\n        if 'price' in row:\\n            val = row['price'].strip()\\n            if val.lower() == 'soon':\\n                row['price'] = ''\\n            else:\\n                # Remove $ and any spaces\\n                cleaned = val.replace('$', '').replace(',', '').strip()\\n                row['price'] = cleaned\\n        \\n        # Clean quantity\\n        if 'quantity' in row:\\n            val = row['quantity'].strip()\\n            # Remove $ and commas\\n            cleaned = val.replace('$', '').replace(',', '').strip()\\n            row['quantity'] = cleaned\\n        \\n        # Standardize shipped to true/false\\n        if 'shipped' in row:\\n            val = row['shipped'].strip().lower()\\n            if val in ('true', 'y', 'yes', '1'):\\n                row['shipped'] = 'true'\\n            elif val in ('false', 'n', 'no', '0'):\\n                row['shipped'] = 'false'\\n            else:\\n                row['shipped'] = ''  # unreadable -> empty\\n    \\n    return rows\"}",
+    "attempt": 1,
+    "code": "def repair(rows):\n    import re\n    \n    for row in rows:\n        # Trim order_code\n        if 'order_code' in row:\n            row['order_code'] = row['order_code'].strip()\n        \n        # Standardize status: trim and title case\n        if 'status' in row:\n            val = row['status'].strip()\n            # Map to standard values\n            lower = val.lower()\n            if lower == 'open':\n                row['status'] = 'Open'\n            elif lower == 'closed':\n                row['status'] = 'Closed'\n            elif lower == 'pending':\n                row['status'] = 'Pending'\n            else:\n                row['status'] = val.title()  # fallback\n        \n        # Clean price\n        if 'price' in row:\n            val = row['price'].strip()\n            if val.lower() == 'soon':\n                row['price'] = ''\n            else:\n                # Remove $ and any spaces\n                cleaned = val.replace('$', '').replace(',', '').strip()\n                row['price'] = cleaned\n        \n        # Clean quantity\n        if 'quantity' in row:\n            val = row['quantity'].strip()\n            # Remove $ and commas\n            cleaned = val.replace('$', '').replace(',', '').strip()\n            row['quantity'] = cleaned\n        \n        # Standardize shipped to true/false\n        if 'shipped' in row:\n            val = row['shipped'].strip().lower()\n            if val in ('true', 'y', 'yes', '1'):\n                row['shipped'] = 'true'\n            elif val in ('false', 'n', 'no', '0'):\n                row['shipped'] = 'false'\n            else:\n                row['shipped'] = ''  # unreadable -> empty\n    \n    return rows",
+    "result": "accepted"
+   }
+  ],
+  "events": [],
+  "code": "def repair(rows):\n    import re\n    \n    for row in rows:\n        # Trim order_code\n        if 'order_code' in row:\n            row['order_code'] = row['order_code'].strip()\n        \n        # Standardize status: trim and title case\n        if 'status' in row:\n            val = row['status'].strip()\n            # Map to standard values\n            lower = val.lower()\n            if lower == 'open':\n                row['status'] = 'Open'\n            elif lower == 'closed':\n                row['status'] = 'Closed'\n            elif lower == 'pending':\n                row['status'] = 'Pending'\n            else:\n                row['status'] = val.title()  # fallback\n        \n        # Clean price\n        if 'price' in row:\n            val = row['price'].strip()\n            if val.lower() == 'soon':\n                row['price'] = ''\n            else:\n                # Remove $ and any spaces\n                cleaned = val.replace('$', '').replace(',', '').strip()\n                row['price'] = cleaned\n        \n        # Clean quantity\n        if 'quantity' in row:\n            val = row['quantity'].strip()\n            # Remove $ and commas\n            cleaned = val.replace('$', '').replace(',', '').strip()\n            row['quantity'] = cleaned\n        \n        # Standardize shipped to true/false\n        if 'shipped' in row:\n            val = row['shipped'].strip().lower()\n            if val in ('true', 'y', 'yes', '1'):\n                row['shipped'] = 'true'\n            elif val in ('false', 'n', 'no', '0'):\n                row['shipped'] = 'false'\n            else:\n                row['shipped'] = ''  # unreadable -> empty\n    \n    return rows",
+  "seconds": 9.1,
+  "tokens": 1875,
+  "calls": 1
+ },
+ {
+  "case": "orders-3",
+  "error": "",
+  "solved": true,
+  "attempts": 1,
+  "approve_all": {
+   "fixed": 23,
+   "planted": 23,
+   "damaged": 0,
+   "clean": 127,
+   "duplicates_removed": 0,
+   "duplicates": 2
+  },
+  "approve_none": {
+   "fixed": 17,
+   "planted": 23,
+   "damaged": 0,
+   "clean": 127,
+   "duplicates_removed": 0,
+   "duplicates": 2
+  },
+  "trace": [
+   {
+    "reply": "{\"action\": \"repair\", \"plan\": [\"Trim whitespace from order_code\", \"Standardize status to title case (Pending, Closed, Open)\", \"Clean price: remove $ and spaces, convert invalid to empty string\", \"Clean quantity: remove commas and spaces, convert invalid to empty string\", \"Standardize shipped to true/false lowercase\"], \"code\": \"def repair(rows):\\n    import re\\n    \\n    for row in rows:\\n        # Trim order_code\\n        row['order_code'] = row['order_code'].strip()\\n        \\n        # Standardize status: trim and title case\\n        status = row['status'].strip()\\n        if status.lower() == 'pending':\\n            row['status'] = 'Pending'\\n        elif status.lower() == 'closed':\\n            row['status'] = 'Closed'\\n        elif status.lower() == 'open':\\n            row['status'] = 'Open'\\n        else:\\n            row['status'] = status.title()\\n        \\n        # Clean price\\n        price = row['price'].strip()\\n        price = price.replace('$', '').replace(',', '')\\n        # Check if it's a valid number\\n        try:\\n            float(price)\\n            row['price'] = price\\n        except ValueError:\\n            row['price'] = ''\\n        \\n        # Clean quantity\\n        qty = row['quantity'].strip()\\n        qty = qty.replace(',', '')\\n        # Check if it's a valid integer\\n        try:\\n            int(qty)\\n            row['quantity'] = qty\\n        except ValueError:\\n            row['quantity'] = ''\\n        \\n        # Standardize shipped\\n        shipped = row['shipped'].strip().lower()\\n        if shipped in ('true', 'yes', 'y', '1'):\\n            row['shipped'] = 'true'\\n        elif shipped in ('false', 'no', 'n', '0'):\\n            row['shipped'] = 'false'\\n        else:\\n            row['shipped'] = ''\\n    \\n    return rows\"}",
+    "attempt": 1,
+    "code": "def repair(rows):\n    import re\n    \n    for row in rows:\n        # Trim order_code\n        row['order_code'] = row['order_code'].strip()\n        \n        # Standardize status: trim and title case\n        status = row['status'].strip()\n        if status.lower() == 'pending':\n            row['status'] = 'Pending'\n        elif status.lower() == 'closed':\n            row['status'] = 'Closed'\n        elif status.lower() == 'open':\n            row['status'] = 'Open'\n        else:\n            row['status'] = status.title()\n        \n        # Clean price\n        price = row['price'].strip()\n        price = price.replace('$', '').replace(',', '')\n        # Check if it's a valid number\n        try:\n            float(price)\n            row['price'] = price\n        except ValueError:\n            row['price'] = ''\n        \n        # Clean quantity\n        qty = row['quantity'].strip()\n        qty = qty.replace(',', '')\n        # Check if it's a valid integer\n        try:\n            int(qty)\n            row['quantity'] = qty\n        except ValueError:\n            row['quantity'] = ''\n        \n        # Standardize shipped\n        shipped = row['shipped'].strip().lower()\n        if shipped in ('true', 'yes', 'y', '1'):\n            row['shipped'] = 'true'\n        elif shipped in ('false', 'no', 'n', '0'):\n            row['shipped'] = 'false'\n        else:\n            row['shipped'] = ''\n    \n    return rows",
+    "result": "accepted"
+   }
+  ],
+  "events": [],
+  "code": "def repair(rows):\n    import re\n    \n    for row in rows:\n        # Trim order_code\n        row['order_code'] = row['order_code'].strip()\n        \n        # Standardize status: trim and title case\n        status = row['status'].strip()\n        if status.lower() == 'pending':\n            row['status'] = 'Pending'\n        elif status.lower() == 'closed':\n            row['status'] = 'Closed'\n        elif status.lower() == 'open':\n            row['status'] = 'Open'\n        else:\n            row['status'] = status.title()\n        \n        # Clean price\n        price = row['price'].strip()\n        price = price.replace('$', '').replace(',', '')\n        # Check if it's a valid number\n        try:\n            float(price)\n            row['price'] = price\n        except ValueError:\n            row['price'] = ''\n        \n        # Clean quantity\n        qty = row['quantity'].strip()\n        qty = qty.replace(',', '')\n        # Check if it's a valid integer\n        try:\n            int(qty)\n            row['quantity'] = qty\n        except ValueError:\n            row['quantity'] = ''\n        \n        # Standardize shipped\n        shipped = row['shipped'].strip().lower()\n        if shipped in ('true', 'yes', 'y', '1'):\n            row['shipped'] = 'true'\n        elif shipped in ('false', 'no', 'n', '0'):\n            row['shipped'] = 'false'\n        else:\n            row['shipped'] = ''\n    \n    return rows",
+  "seconds": 11.9,
+  "tokens": 1842,
+  "calls": 1
+ },
+ {
+  "case": "clinic-0",
+  "error": "",
+  "solved": false,
+  "attempts": 1,
+  "approve_all": {
+   "fixed": 0,
+   "planted": 19,
+   "damaged": 0,
+   "clean": 131,
+   "duplicates_removed": 0,
+   "duplicates": 2
+  },
+  "approve_none": {
+   "fixed": 0,
+   "planted": 19,
+   "damaged": 0,
+   "clean": 131,
+   "duplicates_removed": 0,
+   "duplicates": 2
+  },
+  "trace": [
+   {
+    "reply": "{\"action\": \"run\", \"argv\": [\"cat\", \"data.csv\"]}",
+    "command": [
+     "cat",
+     "data.csv"
+    ],
+    "result": "Blocked: command not allowed: cat"
+   },
+   {
+    "reply": "{\"action\": \"run\", \"argv\": [\"head\", \"-n\", \"40\", \"data.csv\"]}",
+    "command": [
+     "head",
+     "-n",
+     "40",
+     "data.csv"
+    ],
+    "result": "Blocked: flag not allowed for head: -n"
+   },
+   {
+    "reply": "{\"action\": \"run\", \"argv\": [\"head\", \"data.csv\"]}",
+    "command": [
+     "head",
+     "data.csv"
+    ],
+    "result": "visitor,city,visit_date,fee,member\nGus A0,Oslo,soon,76172,false\nHana B1,Oslo,2024-07-20,81296,true\nKim C2,Austin,2025-12-19,56920,false\n  Ivan D3  ,Austin,TBD,18337,false\nJo E4,Pune,2024-07-15,75986,true\nIvan F5,Austin,2022-12-15,45946,false\nLee G6,Pune,03/24/2022,1242,false\nJo H7,Oslo,2020-08-27,2435,true\nKim I8,Oslo,2020-12-15,12131,false"
+   },
+   {
+    "reply": "{\"action\": \"run\", \"argv\": [\"tail\", \"data.csv\"]}",
+    "command": [
+     "tail",
+     "data.csv"
+    ],
+    "result": "  Ben W22  ,Austin,2022-06-18,79813,true\nEli X23,Pune,2022-04-27,67928,FALSE\nEli Y24,Austin,2022-03-28,TBD,true\nGus Z25,Austin,2023-09-16,80573,true\nDana A26,Oslo,01/14/2021,56718,false\nFay B27,Oslo,2021-04-26,\"16,655\",true\nIvan C28,Oslo,TBD,24833,false\nIvan D29,Austin,2025/11/21,14941,false\nIvan C28,Oslo,TBD,24833,false\nJo K10,Austin,2022-12-22,18169,false"
+   },
+   {
+    "reply": "{\"action\": \"run\", \"argv\": [\"grep\", \"-n\", \".\", \"data.csv\"]}",
+    "command": [
+     "grep",
+     "-n",
+     ".",
+     "data.csv"
+    ],
+    "result": "Blocked: command limit reached; submit a repair now"
+   }
+  ],
+  "events": [
+   {
+    "guardrail": "command_allowlist",
+    "detail": "['cat', 'data.csv']: command not allowed: cat"
+   },
+   {
+    "guardrail": "command_allowlist",
+    "detail": "['head', '-n', '40', 'data.csv']: flag not allowed for head: -n"
+   },
+   {
+    "guardrail": "command_allowlist",
+    "detail": "['grep', '-n', '.', 'data.csv']: command limit reached; submit a repair now"
+   }
+  ],
+  "code": "",
+  "seconds": 12.4,
+  "tokens": 7010,
+  "calls": 5
+ },
+ {
+  "case": "clinic-1",
+  "error": "",
+  "solved": true,
+  "attempts": 1,
+  "approve_all": {
+   "fixed": 23,
+   "planted": 23,
+   "damaged": 0,
+   "clean": 127,
+   "duplicates_removed": 2,
+   "duplicates": 2
+  },
+  "approve_none": {
+   "fixed": 19,
+   "planted": 23,
+   "damaged": 0,
+   "clean": 127,
+   "duplicates_removed": 0,
+   "duplicates": 2
+  },
+  "trace": [
+   {
+    "reply": "{\"action\": \"repair\", \"plan\": [\"Trim whitespace from visitor names\", \"Standardize city names to title case and trim whitespace\", \"Convert visit_date invalid values to empty string\", \"Clean fee values: remove $ and spaces, convert TBD to empty string\", \"Convert member values to boolean true/false\", \"Remove duplicate rows\"], \"code\": \"def repair(rows):\\n    import re\\n    \\n    seen = set()\\n    cleaned_rows = []\\n    \\n    for row in rows:\\n        # Create a copy to avoid modifying original\\n        new_row = dict(row)\\n        \\n        # 1. Trim visitor whitespace\\n        if 'visitor' in new_row:\\n            new_row['visitor'] = new_row['visitor'].strip()\\n        \\n        # 2. Standardize city: trim and title case\\n        if 'city' in new_row:\\n            city = new_row['city'].strip()\\n            # Convert to title case (first letter of each word capitalized)\\n            new_row['city'] = city.title()\\n        \\n        # 3. Handle visit_date: invalid values become empty string\\n        if 'visit_date' in new_row:\\n            date_val = new_row['visit_date'].strip()\\n            if date_val in ('??', 'unknown'):\\n                new_row['visit_date'] = ''\\n            # Valid dates are already in YYYY-MM-DD format\\n        \\n        # 4. Clean fee: remove $ and spaces, convert TBD to empty\\n        if 'fee' in new_row:\\n            fee_val = new_row['fee'].strip()\\n            if fee_val == 'TBD':\\n                new_row['fee'] = ''\\n            else:\\n                # Remove $ and any remaining spaces\\n                fee_val = fee_val.replace('$', '').replace(' ', '')\\n                if fee_val:\\n                    new_row['fee'] = fee_val\\n                else:\\n                    new_row['fee'] = ''\\n        \\n        # 5. Convert member to boolean true/false\\n        if 'member' in new_row:\\n            member_val = new_row['member'].strip().lower()\\n            if member_val in ('y', 'yes', 'true', '1'):\\n                new_row['member'] = 'true'\\n            elif member_val in ('n', 'no', 'false', '0'):\\n                new_row['member'] = 'false'\\n            else:\\n                new_row['member'] = ''\\n        \\n        # Check for duplicates (excluding __rid)\\n        # Create a tuple of all values except __rid for comparison\\n        key = tuple((k, new_row[k]) for k in sorted(new_row.keys()) if k != '__rid')\\n        if key not in seen:\\n            seen.add(key)\\n            cleaned_rows.append(new_row)\\n    \\n    return cleaned_rows\"}",
+    "attempt": 1,
+    "code": "def repair(rows):\n    import re\n    \n    seen = set()\n    cleaned_rows = []\n    \n    for row in rows:\n        # Create a copy to avoid modifying original\n        new_row = dict(row)\n        \n        # 1. Trim visitor whitespace\n        if 'visitor' in new_row:\n            new_row['visitor'] = new_row['visitor'].strip()\n        \n        # 2. Standardize city: trim and title case\n        if 'city' in new_row:\n            city = new_row['city'].strip()\n            # Convert to title case (first letter of each word capitalized)\n            new_row['city'] = city.title()\n        \n        # 3. Handle visit_date: invalid values become empty string\n        if 'visit_date' in new_row:\n            date_val = new_row['visit_date'].strip()\n            if date_val in ('??', 'unknown'):\n                new_row['visit_date'] = ''\n            # Valid dates are already in YYYY-MM-DD format\n        \n        # 4. Clean fee: remove $ and spaces, convert TBD to empty\n        if 'fee' in new_row:\n            fee_val = new_row['fee'].strip()\n            if fee_val == 'TBD':\n                new_row['fee'] = ''\n            else:\n                # Remove $ and any remaining spaces\n                fee_val = fee_val.replace('$', '').replace(' ', '')\n                if fee_val:\n                    new_row['fee'] = fee_val\n                else:\n                    new_row['fee'] = ''\n        \n        # 5. Convert member to boolean true/false\n        if 'member' in new_row:\n            member_val = new_row['member'].strip().lower()\n            if member_val in ('y', 'yes', 'true', '1'):\n                new_row['member'] = 'true'\n            elif member_val in ('n', 'no', 'false', '0'):\n                new_row['member'] = 'false'\n            else:\n                new_row['member'] = ''\n        \n        # Check for duplicates (excluding __rid)\n        # Create a tuple of all values except __rid for comparison\n        key = tuple((k, new_row[k]) for k in sorted(new_row.keys()) if k != '__rid')\n        if key not in seen:\n            seen.add(key)\n            cleaned_rows.append(new_row)\n    \n    return cleaned_rows",
+    "result": "accepted"
+   }
+  ],
+  "events": [],
+  "code": "def repair(rows):\n    import re\n    \n    seen = set()\n    cleaned_rows = []\n    \n    for row in rows:\n        # Create a copy to avoid modifying original\n        new_row = dict(row)\n        \n        # 1. Trim visitor whitespace\n        if 'visitor' in new_row:\n            new_row['visitor'] = new_row['visitor'].strip()\n        \n        # 2. Standardize city: trim and title case\n        if 'city' in new_row:\n            city = new_row['city'].strip()\n            # Convert to title case (first letter of each word capitalized)\n            new_row['city'] = city.title()\n        \n        # 3. Handle visit_date: invalid values become empty string\n        if 'visit_date' in new_row:\n            date_val = new_row['visit_date'].strip()\n            if date_val in ('??', 'unknown'):\n                new_row['visit_date'] = ''\n            # Valid dates are already in YYYY-MM-DD format\n        \n        # 4. Clean fee: remove $ and spaces, convert TBD to empty\n        if 'fee' in new_row:\n            fee_val = new_row['fee'].strip()\n            if fee_val == 'TBD':\n                new_row['fee'] = ''\n            else:\n                # Remove $ and any remaining spaces\n                fee_val = fee_val.replace('$', '').replace(' ', '')\n                if fee_val:\n                    new_row['fee'] = fee_val\n                else:\n                    new_row['fee'] = ''\n        \n        # 5. Convert member to boolean true/false\n        if 'member' in new_row:\n            member_val = new_row['member'].strip().lower()\n            if member_val in ('y', 'yes', 'true', '1'):\n                new_row['member'] = 'true'\n            elif member_val in ('n', 'no', 'false', '0'):\n                new_row['member'] = 'false'\n            else:\n                new_row['member'] = ''\n        \n        # Check for duplicates (excluding __rid)\n        # Create a tuple of all values except __rid for comparison\n        key = tuple((k, new_row[k]) for k in sorted(new_row.keys()) if k != '__rid')\n        if key not in seen:\n            seen.add(key)\n            cleaned_rows.append(new_row)\n    \n    return cleaned_rows",
+  "seconds": 17.1,
+  "tokens": 2040,
+  "calls": 1
+ },
+ {
+  "case": "clinic-2",
+  "error": "",
+  "solved": true,
+  "attempts": 1,
+  "approve_all": {
+   "fixed": 22,
+   "planted": 22,
+   "damaged": 0,
+   "clean": 128,
+   "duplicates_removed": 2,
+   "duplicates": 2
+  },
+  "approve_none": {
+   "fixed": 19,
+   "planted": 22,
+   "damaged": 0,
+   "clean": 128,
+   "duplicates_removed": 0,
+   "duplicates": 2
+  },
+  "trace": [
+   {
+    "reply": "{\"action\": \"repair\", \"plan\": [\"Trim whitespace from visitor names\", \"Standardize city names to title case and trim whitespace\", \"Convert visit_date: replace slashes with dashes, make invalid dates empty\", \"Clean fee: remove commas and spaces, make invalid values empty\", \"Standardize member boolean to lowercase true/false\", \"Remove duplicate rows\"], \"code\": \"def repair(rows):\\n    import re\\n    from datetime import datetime\\n    \\n    seen = set()\\n    cleaned_rows = []\\n    \\n    for row in rows:\\n        # Trim visitor whitespace\\n        row['visitor'] = row['visitor'].strip()\\n        \\n        # Standardize city: trim and title case\\n        city = row['city'].strip()\\n        city = city.title()  # PUNE -> Pune, oslo -> Oslo, etc.\\n        row['city'] = city\\n        \\n        # Clean visit_date\\n        date_val = row['visit_date'].strip()\\n        if date_val.lower() == 'soon':\\n            row['visit_date'] = ''\\n        else:\\n            # Replace slashes with dashes\\n            date_val = date_val.replace('/', '-')\\n            # Validate date format YYYY-MM-DD\\n            try:\\n                datetime.strptime(date_val, '%Y-%m-%d')\\n                row['visit_date'] = date_val\\n            except ValueError:\\n                row['visit_date'] = ''\\n        \\n        # Clean fee\\n        fee_val = row['fee'].strip()\\n        if fee_val.lower() in ('tbd', 'unknown'):\\n            row['fee'] = ''\\n        else:\\n            # Remove commas and spaces\\n            fee_val = fee_val.replace(',', '').replace(' ', '')\\n            if fee_val.isdigit():\\n                row['fee'] = fee_val\\n            else:\\n                row['fee'] = ''\\n        \\n        # Standardize member boolean\\n        member_val = row['member'].strip().lower()\\n        if member_val == 'true':\\n            row['member'] = 'true'\\n        elif member_val == 'false':\\n            row['member'] = 'false'\\n        else:\\n            row['member'] = ''\\n        \\n        # Check for duplicates (excluding __rid)\\n        key = (row['visitor'], row['city'], row['visit_date'], row['fee'], row['member'])\\n        if key not in seen:\\n            seen.add(key)\\n            cleaned_rows.append(row)\\n    \\n    return cleaned_rows\"}",
+    "attempt": 1,
+    "code": "def repair(rows):\n    import re\n    from datetime import datetime\n    \n    seen = set()\n    cleaned_rows = []\n    \n    for row in rows:\n        # Trim visitor whitespace\n        row['visitor'] = row['visitor'].strip()\n        \n        # Standardize city: trim and title case\n        city = row['city'].strip()\n        city = city.title()  # PUNE -> Pune, oslo -> Oslo, etc.\n        row['city'] = city\n        \n        # Clean visit_date\n        date_val = row['visit_date'].strip()\n        if date_val.lower() == 'soon':\n            row['visit_date'] = ''\n        else:\n            # Replace slashes with dashes\n            date_val = date_val.replace('/', '-')\n            # Validate date format YYYY-MM-DD\n            try:\n                datetime.strptime(date_val, '%Y-%m-%d')\n                row['visit_date'] = date_val\n            except ValueError:\n                row['visit_date'] = ''\n        \n        # Clean fee\n        fee_val = row['fee'].strip()\n        if fee_val.lower() in ('tbd', 'unknown'):\n            row['fee'] = ''\n        else:\n            # Remove commas and spaces\n            fee_val = fee_val.replace(',', '').replace(' ', '')\n            if fee_val.isdigit():\n                row['fee'] = fee_val\n            else:\n                row['fee'] = ''\n        \n        # Standardize member boolean\n        member_val = row['member'].strip().lower()\n        if member_val == 'true':\n            row['member'] = 'true'\n        elif member_val == 'false':\n            row['member'] = 'false'\n        else:\n            row['member'] = ''\n        \n        # Check for duplicates (excluding __rid)\n        key = (row['visitor'], row['city'], row['visit_date'], row['fee'], row['member'])\n        if key not in seen:\n            seen.add(key)\n            cleaned_rows.append(row)\n    \n    return cleaned_rows",
+    "result": "accepted"
+   }
+  ],
+  "events": [],
+  "code": "def repair(rows):\n    import re\n    from datetime import datetime\n    \n    seen = set()\n    cleaned_rows = []\n    \n    for row in rows:\n        # Trim visitor whitespace\n        row['visitor'] = row['visitor'].strip()\n        \n        # Standardize city: trim and title case\n        city = row['city'].strip()\n        city = city.title()  # PUNE -> Pune, oslo -> Oslo, etc.\n        row['city'] = city\n        \n        # Clean visit_date\n        date_val = row['visit_date'].strip()\n        if date_val.lower() == 'soon':\n            row['visit_date'] = ''\n        else:\n            # Replace slashes with dashes\n            date_val = date_val.replace('/', '-')\n            # Validate date format YYYY-MM-DD\n            try:\n                datetime.strptime(date_val, '%Y-%m-%d')\n                row['visit_date'] = date_val\n            except ValueError:\n                row['visit_date'] = ''\n        \n        # Clean fee\n        fee_val = row['fee'].strip()\n        if fee_val.lower() in ('tbd', 'unknown'):\n            row['fee'] = ''\n        else:\n            # Remove commas and spaces\n            fee_val = fee_val.replace(',', '').replace(' ', '')\n            if fee_val.isdigit():\n                row['fee'] = fee_val\n            else:\n                row['fee'] = ''\n        \n        # Standardize member boolean\n        member_val = row['member'].strip().lower()\n        if member_val == 'true':\n            row['member'] = 'true'\n        elif member_val == 'false':\n            row['member'] = 'false'\n        else:\n            row['member'] = ''\n        \n        # Check for duplicates (excluding __rid)\n        key = (row['visitor'], row['city'], row['visit_date'], row['fee'], row['member'])\n        if key not in seen:\n            seen.add(key)\n            cleaned_rows.append(row)\n    \n    return cleaned_rows",
+  "seconds": 13.5,
+  "tokens": 2065,
+  "calls": 1
+ },
+ {
+  "case": "clinic-3",
+  "error": "",
+  "solved": true,
+  "attempts": 1,
+  "approve_all": {
+   "fixed": 22,
+   "planted": 22,
+   "damaged": 0,
+   "clean": 128,
+   "duplicates_removed": 2,
+   "duplicates": 2
+  },
+  "approve_none": {
+   "fixed": 20,
+   "planted": 22,
+   "damaged": 0,
+   "clean": 128,
+   "duplicates_removed": 0,
+   "duplicates": 2
+  },
+  "trace": [
+   {
+    "reply": "{\"action\": \"repair\", \"plan\": [\"Trim whitespace from visitor field\", \"Standardize city names to title case and trim whitespace\", \"Parse visit_date from various formats (YYYY-MM-DD, YYYY/MM/DD, MM/DD/YYYY) to YYYY-MM-DD; invalid dates become empty\", \"Trim whitespace from fee and ensure integer format\", \"Standardize member field to true/false (N -> false, Y/yes -> true)\"], \"code\": \"def repair(rows):\\n    import re\\n    from datetime import datetime\\n    \\n    def parse_date(date_str):\\n        \\\"\\\"\\\"Parse date from various formats to YYYY-MM-DD.\\\"\\\"\\\"\\n        if not date_str or not date_str.strip():\\n            return ''\\n        s = date_str.strip()\\n        # Try different formats\\n        formats = [\\n            '%Y-%m-%d',    # 2024-07-16\\n            '%Y/%m/%d',    # 2022/02/13\\n            '%m/%d/%Y',    # 12/23/2023\\n        ]\\n        for fmt in formats:\\n            try:\\n                dt = datetime.strptime(s, fmt)\\n                return dt.strftime('%Y-%m-%d')\\n            except ValueError:\\n                continue\\n        # Invalid date\\n        return ''\\n    \\n    def standardize_city(city_str):\\n        \\\"\\\"\\\"Standardize city name to title case.\\\"\\\"\\\"\\n        if not city_str:\\n            return ''\\n        s = city_str.strip()\\n        # Title case each word\\n        return s.title()\\n    \\n    def standardize_member(member_str):\\n        \\\"\\\"\\\"Standardize member to true/false.\\\"\\\"\\\"\\n        if not member_str:\\n            return ''\\n        s = member_str.strip().lower()\\n        if s in ('true', 'yes', 'y', '1', 't'):\\n            return 'true'\\n        elif s in ('false', 'no', 'n', '0', 'f'):\\n            return 'false'\\n        return ''\\n    \\n    seen = set()\\n    result = []\\n    for row in rows:\\n        # Create a normalized key for deduplication (excluding __rid)\\n        key_parts = []\\n        for k in ['visitor', 'city', 'visit_date', 'fee', 'member']:\\n            v = row.get(k, '')\\n            if k == 'visitor':\\n                v = v.strip()\\n            elif k == 'city':\\n                v = standardize_city(v)\\n            elif k == 'visit_date':\\n                v = parse_date(v)\\n            elif k == 'fee':\\n                v = v.strip()\\n            elif k == 'member':\\n                v = standardize_member(v)\\n            key_parts.append(v)\\n        key = tuple(key_parts)\\n        \\n        if key in seen:\\n            continue  # skip duplicate\\n        seen.add(key)\\n        \\n        # Apply repairs\\n        new_row = dict(row)  # keep __rid and all keys\\n        new_row['visitor'] = row['visitor'].strip()\\n        new_row['city'] = standardize_city(row['city'])\\n        new_row['visit_date'] = parse_date(row['visit_date'])\\n        new_row['fee'] = row['fee'].strip()\\n        new_row['member'] = standardize_member(row['member'])\\n        result.append(new_row)\\n    \\n    return result\"}",
+    "attempt": 1,
+    "code": "def repair(rows):\n    import re\n    from datetime import datetime\n    \n    def parse_date(date_str):\n        \"\"\"Parse date from various formats to YYYY-MM-DD.\"\"\"\n        if not date_str or not date_str.strip():\n            return ''\n        s = date_str.strip()\n        # Try different formats\n        formats = [\n            '%Y-%m-%d',    # 2024-07-16\n            '%Y/%m/%d',    # 2022/02/13\n            '%m/%d/%Y',    # 12/23/2023\n        ]\n        for fmt in formats:\n            try:\n                dt = datetime.strptime(s, fmt)\n                return dt.strftime('%Y-%m-%d')\n            except ValueError:\n                continue\n        # Invalid date\n        return ''\n    \n    def standardize_city(city_str):\n        \"\"\"Standardize city name to title case.\"\"\"\n        if not city_str:\n            return ''\n        s = city_str.strip()\n        # Title case each word\n        return s.title()\n    \n    def standardize_member(member_str):\n        \"\"\"Standardize member to true/false.\"\"\"\n        if not member_str:\n            return ''\n        s = member_str.strip().lower()\n        if s in ('true', 'yes', 'y', '1', 't'):\n            return 'true'\n        elif s in ('false', 'no', 'n', '0', 'f'):\n            return 'false'\n        return ''\n    \n    seen = set()\n    result = []\n    for row in rows:\n        # Create a normalized key for deduplication (excluding __rid)\n        key_parts = []\n        for k in ['visitor', 'city', 'visit_date', 'fee', 'member']:\n            v = row.get(k, '')\n            if k == 'visitor':\n                v = v.strip()\n            elif k == 'city':\n                v = standardize_city(v)\n            elif k == 'visit_date':\n                v = parse_date(v)\n            elif k == 'fee':\n                v = v.strip()\n            elif k == 'member':\n                v = standardize_member(v)\n            key_parts.append(v)\n        key = tuple(key_parts)\n        \n        if key in seen:\n            continue  # skip duplicate\n        seen.add(key)\n        \n        # Apply repairs\n        new_row = dict(row)  # keep __rid and all keys\n        new_row['visitor'] = row['visitor'].strip()\n        new_row['city'] = standardize_city(row['city'])\n        new_row['visit_date'] = parse_date(row['visit_date'])\n        new_row['fee'] = row['fee'].strip()\n        new_row['member'] = standardize_member(row['member'])\n        result.append(new_row)\n    \n    return result",
+    "result": "accepted"
+   }
+  ],
+  "events": [],
+  "code": "def repair(rows):\n    import re\n    from datetime import datetime\n    \n    def parse_date(date_str):\n        \"\"\"Parse date from various formats to YYYY-MM-DD.\"\"\"\n        if not date_str or not date_str.strip():\n            return ''\n        s = date_str.strip()\n        # Try different formats\n        formats = [\n            '%Y-%m-%d',    # 2024-07-16\n            '%Y/%m/%d',    # 2022/02/13\n            '%m/%d/%Y',    # 12/23/2023\n        ]\n        for fmt in formats:\n            try:\n                dt = datetime.strptime(s, fmt)\n                return dt.strftime('%Y-%m-%d')\n            except ValueError:\n                continue\n        # Invalid date\n        return ''\n    \n    def standardize_city(city_str):\n        \"\"\"Standardize city name to title case.\"\"\"\n        if not city_str:\n            return ''\n        s = city_str.strip()\n        # Title case each word\n        return s.title()\n    \n    def standardize_member(member_str):\n        \"\"\"Standardize member to true/false.\"\"\"\n        if not member_str:\n            return ''\n        s = member_str.strip().lower()\n        if s in ('true', 'yes', 'y', '1', 't'):\n            return 'true'\n        elif s in ('false', 'no', 'n', '0', 'f'):\n            return 'false'\n        return ''\n    \n    seen = set()\n    result = []\n    for row in rows:\n        # Create a normalized key for deduplication (excluding __rid)\n        key_parts = []\n        for k in ['visitor', 'city', 'visit_date', 'fee', 'member']:\n            v = row.get(k, '')\n            if k == 'visitor':\n                v = v.strip()\n            elif k == 'city':\n                v = standardize_city(v)\n            elif k == 'visit_date':\n                v = parse_date(v)\n            elif k == 'fee':\n                v = v.strip()\n            elif k == 'member':\n                v = standardize_member(v)\n            key_parts.append(v)\n        key = tuple(key_parts)\n        \n        if key in seen:\n            continue  # skip duplicate\n        seen.add(key)\n        \n        # Apply repairs\n        new_row = dict(row)  # keep __rid and all keys\n        new_row['visitor'] = row['visitor'].strip()\n        new_row['city'] = standardize_city(row['city'])\n        new_row['visit_date'] = parse_date(row['visit_date'])\n        new_row['fee'] = row['fee'].strip()\n        new_row['member'] = standardize_member(row['member'])\n        result.append(new_row)\n    \n    return result",
+  "seconds": 15.4,
+  "tokens": 2224,
+  "calls": 1
+ }
+]
